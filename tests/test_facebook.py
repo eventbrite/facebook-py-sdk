@@ -32,6 +32,26 @@ class TestFacebook(TestCase):
         self.assertEqual(str(self.facebook.default_access_token), 'my_token')
         self.assertEqual(self.facebook.client.timeout, 10)
 
+    def test_initialize_app_credentials_from_environment(self):
+        env = {
+            'FACEBOOK_APP_ID': '123',
+            'FACEBOOK_APP_SECRET': 'secret',
+        }
+        previous = {key: os.environ.get(key) for key in env}
+        os.environ.update(env)
+        try:
+            facebook = Facebook()
+        finally:
+            for key, value in previous.items():
+                if value is None:
+                    os.environ.pop(key, None)
+                else:
+                    os.environ[key] = value
+
+        self.assertEqual(facebook.app.app_id, '123')
+        self.assertEqual(facebook.app.secret, 'secret')
+        self.assertEqual(str(facebook.app.access_token()), '123|secret')
+
     def test_initialize_required_app_id_config(self):
         with self.assertRaises(FacebookSDKException):
             Facebook()
