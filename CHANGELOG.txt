@@ -15,3 +15,8 @@
 - Change Changelog extension for invoke release support
 - [MINOR][EB-166720] Setup deploy to CodeArtifact with CircleCI (#28)
 
+
+1.2.4 (2026-12-21)
+------------------
+- [PATCH] Read Facebook app secret from FACEBOOK_APP_SECRET environment variable
+

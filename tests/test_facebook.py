@@ -32,6 +32,73 @@ class TestFacebook(TestCase):
         self.assertEqual(str(self.facebook.default_access_token), 'my_token')
         self.assertEqual(self.facebook.client.timeout, 10)
 
+    def _facebook_with_env(self, env, **kwargs):
+        env_names = ('FACEBOOK_APP_ID', 'FACEBOOK_APP_SECRET')
+        previous = {name: os.environ.get(name) for name in env_names}
+        try:
+            for name in env_names:
+                os.environ.pop(name, None)
+            os.environ.update(env)
+            return Facebook(**kwargs)
+        finally:
+            for name, value in previous.items():
+                if value is None:
+                    os.environ.pop(name, None)
+                else:
+                    os.environ[name] = value
+
+    def test_initialize_app_credentials_from_environment(self):
+        facebook = self._facebook_with_env({
+            'FACEBOOK_APP_ID': '123',
+            'FACEBOOK_APP_SECRET': 'secret',
+        })
+
+        self.assertEqual(facebook.app.app_id, '123')
+        self.assertEqual(facebook.app.secret, 'secret')
+        self.assertEqual(str(facebook.app.access_token()), '123|secret')
+
+    def test_initialize_app_credentials_from_kwargs_when_environment_absent(self):
+        facebook = self._facebook_with_env({}, app_id='123', app_secret='secret')
+
+        self.assertEqual(facebook.app.app_id, '123')
+        self.assertEqual(facebook.app.secret, 'secret')
+        self.assertEqual(str(facebook.app.access_token()), '123|secret')
+
+    def test_initialize_environment_credentials_override_kwargs(self):
+        facebook = self._facebook_with_env(
+            {
+                'FACEBOOK_APP_ID': 'env-id',
+                'FACEBOOK_APP_SECRET': 'env-secret',
+            },
+            app_id='kwarg-id',
+            app_secret='kwarg-secret',
+        )
+
+        self.assertEqual(facebook.app.app_id, 'env-id')
+        self.assertEqual(facebook.app.secret, 'env-secret')
+        self.assertEqual(str(facebook.app.access_token()), 'env-id|env-secret')
+
+    def test_initialize_app_secret_falls_back_to_kwarg_when_environment_secret_absent(self):
+        facebook = self._facebook_with_env(
+            {'FACEBOOK_APP_ID': '123'},
+            app_secret='secret',
+        )
+
+        self.assertEqual(facebook.app.app_id, '123')
+        self.assertEqual(facebook.app.secret, 'secret')
+        self.assertEqual(str(facebook.app.access_token()), '123|secret')
+
+    def test_initialize_required_app_secret_config_when_app_id_in_environment(self):
+        with self.assertRaises(FacebookSDKException):
+            self._facebook_with_env({'FACEBOOK_APP_ID': '123'})
+
+    def test_initialize_empty_app_secret_environment_is_rejected(self):
+        with self.assertRaises(FacebookSDKException):
+            self._facebook_with_env({
+                'FACEBOOK_APP_ID': '123',
+                'FACEBOOK_APP_SECRET': '',
+            })
+
     def test_initialize_required_app_id_config(self):
         with self.assertRaises(FacebookSDKException):
             Facebook()

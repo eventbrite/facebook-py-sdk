@@ -65,7 +65,7 @@ class Facebook(object):
 
         self.config = {
             'app_id': os.getenv(APP_ID_ENV_NAME, kwargs.get('app_id')),
-            'app_secret': os.getenv(APP_ID_ENV_NAME, kwargs.get('app_secret')),
+            'app_secret': os.getenv(APP_SECRET_ENV_NAME, kwargs.get('app_secret')),
             'default_graph_version': kwargs.get('default_graph_version', DEFAULT_GRAPH_VERSION),
             'default_access_token': kwargs.get('default_access_token'),
         }
